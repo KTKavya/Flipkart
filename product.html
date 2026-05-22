@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mobiles – Flipkart</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+
+  <style>
+    /* All hidden radio/checkbox inputs as direct children of body */
+    body > input[type=radio],
+    body > input[type=checkbox] { display: none; }
+
+    .fk-navbar  { position: sticky; top: 0; z-index: 1050; }
+    .fk-catbar  { position: sticky; top: 56px; z-index: 1040; }
+
+    .fk-sidebar {
+      position: sticky; top: 56px;
+      max-height: calc(100vh - 60px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #dee2e6 transparent;
+    }
+
+    .prod-img {
+      width: 100%; height: 180px;
+      object-fit: contain; padding: 8px;
+    }
+
+    .fk-card { transition: box-shadow .2s, border-color .2s; text-decoration: none; color: inherit; }
+    .fk-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.13); border-color: #0d6efd !important; }
+
+    .card-actions { opacity: 0; transition: opacity .2s; }
+    .fk-card:hover .card-actions { opacity: 1; }
+
+    /* ── Radio filter label (dot style) ── */
+    .flabel {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 12px; font-size: 13px;
+      color: #212121; cursor: pointer;
+      border-radius: 4px; transition: background .12s;
+      user-select: none;
+    }
+    .flabel:hover { background: #f0f4ff; color: #0d6efd; }
+    .flabel::before {
+      content: ''; width: 16px; height: 16px; flex-shrink: 0;
+      border: 2px solid #adb5bd; border-radius: 50%;
+      display: inline-block; transition: all .15s;
+    }
+    .flabel:hover::before { border-color: #0d6efd; }
+
+    /* ── Checkbox filter label (square style) ── */
+    .clabel {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 12px; font-size: 13px;
+      color: #212121; cursor: pointer;
+      border-radius: 4px; transition: background .12s;
+      user-select: none;
+    }
+    .clabel:hover { background: #f0f4ff; color: #0d6efd; }
+    .clabel::before {
+      content: ''; width: 16px; height: 16px; flex-shrink: 0;
+      border: 2px solid #adb5bd; border-radius: 3px;
+      display: inline-block; transition: all .15s;
+    }
+    .clabel:hover::before { border-color: #0d6efd; }
+
+    /* Sort label */
+    .sort-lbl {
+      padding: 14px 14px; font-size: 13px; cursor: pointer;
+      border-bottom: 3px solid transparent; font-weight: 500;
+      white-space: nowrap; display: inline-block;
+      color: #495057; transition: color .15s; margin-bottom: -1px;
+      user-select: none;
+    }
+    .sort-lbl:hover { color: #0d6efd; }
+
+    /* Applied filter chip */
+    .af-tag {
+      display: none; align-items: center; gap: 4px;
+      font-size: 12px; padding: 4px 10px;
+    }
+    .af-tag label { cursor: pointer; font-weight: 700; font-size: 14px; line-height: 1; }
+
+    /* ───────────────────────────────────────
+       PRICE RANGE SLIDER  (CSS-only step slider)
+       5 hidden radio inputs control both the
+       visual thumb position AND product filtering.
+       Each step label sits at the correct % position
+       and acts as the clickable "thumb snap point".
+    ─────────────────────────────────────────*/
+
+    .price-slider-section {
+      padding: 12px 14px 16px;
+    }
+
+    /* Min–Max values row */
+    .price-minmax {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0d6efd;
+      margin-bottom: 10px;
+    }
+
+    /* The track container */
+    .price-track-wrap {
+      position: relative;
+      height: 36px;
+      margin: 0 0 2px;
+    }
+
+    /* Full gray base track */
+    .price-track-bg {
+      position: absolute;
+      top: 50%; left: 0; right: 0;
+      height: 5px;
+      background: #dee2e6;
+      border-radius: 3px;
+      transform: translateY(-50%);
+    }
+
+    /* Blue filled track — width changes based on active radio */
+    .price-track-fill {
+      position: absolute;
+      top: 50%; left: 0;
+      height: 5px;
+      background: #0d6efd;
+      border-radius: 3px;
+      transform: translateY(-50%);
+      transition: width .2s ease;
+      /* default: fp-all → full width */
+      width: 100%;
+    }
+
+    /* Thumb circle — position changes based on active radio */
+    .price-thumb {
+      position: absolute;
+      top: 50%;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: #0d6efd;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px #0d6efd;
+      transform: translate(-50%, -50%);
+      transition: left .2s ease;
+      pointer-events: none;
+      /* default: fp-all → right end */
+      left: 100%;
+    }
+
+    /* Step tap zones — invisible full-height labels over track */
+    .price-step-zone {
+      position: absolute;
+      top: 0; bottom: 0;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    /* Tick marks below track */
+    .price-ticks {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 0;
+      margin-top: 4px;
+    }
+    .price-tick {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 10px;
+      color: #6c757d;
+      cursor: pointer;
+      user-select: none;
+      flex: 1;
+      text-align: center;
+      transition: color .15s;
+    }
+    .price-tick:first-child { align-items: flex-start; }
+    .price-tick:last-child  { align-items: flex-end; }
+    .price-tick::before {
+      content: '';
+      display: block;
+      width: 1px; height: 6px;
+      background: #adb5bd;
+      margin-bottom: 3px;
+    }
+    .price-tick:hover { color: #0d6efd; }
+
+    /* ── Thumb & fill positions per active radio ── */
+    /* fp-all  → right end (100%) */
+    #fp-all:checked  ~ .fk-layout .price-thumb { left: 100%; }
+    #fp-all:checked  ~ .fk-layout .price-track-fill { width: 100%; }
+
+    /* fp-u10k → 25% */
+    #fp-u10k:checked ~ .fk-layout .price-thumb { left: 25%; }
+    #fp-u10k:checked ~ .fk-layout .price-track-fill { width: 25%; }
+
+    /* fp-10k  → 50% */
+    #fp-10k:checked  ~ .fk-layout .price-thumb { left: 50%; }
+    #fp-10k:checked  ~ .fk-layout .price-track-fill { width: 50%; }
+
+    /* fp-30k  → 75% */
+    #fp-30k:checked  ~ .fk-layout .price-thumb { left: 75%; }
+    #fp-30k:checked  ~ .fk-layout .price-track-fill { width: 75%; }
+
+    /* fp-60k  → left end near 0 — "above 60k" means max price, show short fill on right */
+    #fp-60k:checked  ~ .fk-layout .price-thumb { left: 100%; }
+    #fp-60k:checked  ~ .fk-layout .price-track-fill { width: 100%; background: #6f42c1; }
+
+    /* Active tick highlight */
+    #fp-all:checked  ~ .fk-layout .price-tick[data-step="all"],
+    #fp-u10k:checked ~ .fk-layout .price-tick[data-step="u10k"],
+    #fp-10k:checked  ~ .fk-layout .price-tick[data-step="10k"],
+    #fp-30k:checked  ~ .fk-layout .price-tick[data-step="30k"],
+    #fp-60k:checked  ~ .fk-layout .price-tick[data-step="60k"] {
+      color: #0d6efd;
+      font-weight: 700;
+    }
+    #fp-all:checked  ~ .fk-layout .price-tick[data-step="all"]::before,
+    #fp-u10k:checked ~ .fk-layout .price-tick[data-step="u10k"]::before,
+    #fp-10k:checked  ~ .fk-layout .price-tick[data-step="10k"]::before,
+    #fp-30k:checked  ~ .fk-layout .price-tick[data-step="30k"]::before,
+    #fp-60k:checked  ~ .fk-layout .price-tick[data-step="60k"]::before {
+      background: #0d6efd;
+      width: 2px;
+    }
+
+    /* ── Price step button active highlight ── */
+    #fp-u10k:checked ~ .fk-layout .price-step-btn[data-for="fp-u10k"],
+    #fp-10k:checked  ~ .fk-layout .price-step-btn[data-for="fp-10k"],
+    #fp-30k:checked  ~ .fk-layout .price-step-btn[data-for="fp-30k"],
+    #fp-60k:checked  ~ .fk-layout .price-step-btn[data-for="fp-60k"],
+    #fp-all:checked  ~ .fk-layout .price-step-btn[data-for="fp-all"] {
+      border-color: #0d6efd;
+      background: #0d6efd;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* ── CSS SIBLING MAGIC ── */
+
+    /* Sort active */
+    #ss-rel:checked  ~ .fk-sortbar .l-ss-rel,
+    #ss-pop:checked  ~ .fk-sortbar .l-ss-pop,
+    #ss-low:checked  ~ .fk-sortbar .l-ss-low,
+    #ss-high:checked ~ .fk-sortbar .l-ss-high,
+    #ss-new:checked  ~ .fk-sortbar .l-ss-new,
+    #ss-rat:checked  ~ .fk-sortbar .l-ss-rat {
+      color: #0d6efd; border-bottom-color: #0d6efd; font-weight: 700;
+    }
+
+    /* Active RADIO filter label dot fill */
+    #fb-all:checked ~ .fk-layout .l-fb-all::before,
+    #fr-all:checked ~ .fk-layout .l-fr-all::before,
+    #fd-all:checked ~ .fk-layout .l-fd-all::before,
+    #fn-all:checked ~ .fk-layout .l-fn-all::before,
+    #fp-all:checked ~ .fk-layout .l-fp-all::before,
+    #fb-samsung:checked ~ .fk-layout .l-fb-samsung::before,
+    #fb-apple:checked   ~ .fk-layout .l-fb-apple::before,
+    #fb-oneplus:checked ~ .fk-layout .l-fb-oneplus::before,
+    #fb-xiaomi:checked  ~ .fk-layout .l-fb-xiaomi::before,
+    #fb-vivo:checked    ~ .fk-layout .l-fb-vivo::before,
+    #fb-oppo:checked    ~ .fk-layout .l-fb-oppo::before,
+    #fb-realme:checked  ~ .fk-layout .l-fb-realme::before,
+    #fb-moto:checked    ~ .fk-layout .l-fb-moto::before,
+    #fb-nokia:checked   ~ .fk-layout .l-fb-nokia::before,
+    #fp-u10k:checked ~ .fk-layout .l-fp-u10k::before,
+    #fp-10k:checked  ~ .fk-layout .l-fp-10k::before,
+    #fp-30k:checked  ~ .fk-layout .l-fp-30k::before,
+    #fp-60k:checked  ~ .fk-layout .l-fp-60k::before,
+    #fd-10:checked ~ .fk-layout .l-fd-10::before,
+    #fd-20:checked ~ .fk-layout .l-fd-20::before,
+    #fd-30:checked ~ .fk-layout .l-fd-30::before,
+    #fn-5g:checked ~ .fk-layout .l-fn-5g::before,
+    #fn-4g:checked ~ .fk-layout .l-fn-4g::before {
+      background: #0d6efd; border-color: #0d6efd;
+      box-shadow: inset 0 0 0 3px #fff;
+    }
+
+    /* Active RADIO label text blue */
+    #fb-all:checked ~ .fk-layout .l-fb-all,
+    #fr-all:checked ~ .fk-layout .l-fr-all,
+    #fd-all:checked ~ .fk-layout .l-fd-all,
+    #fn-all:checked ~ .fk-layout .l-fn-all,
+    #fp-all:checked ~ .fk-layout .l-fp-all,
+    #fb-samsung:checked ~ .fk-layout .l-fb-samsung,
+    #fb-apple:checked   ~ .fk-layout .l-fb-apple,
+    #fb-oneplus:checked ~ .fk-layout .l-fb-oneplus,
+    #fb-xiaomi:checked  ~ .fk-layout .l-fb-xiaomi,
+    #fb-vivo:checked    ~ .fk-layout .l-fb-vivo,
+    #fb-oppo:checked    ~ .fk-layout .l-fb-oppo,
+    #fb-realme:checked  ~ .fk-layout .l-fb-realme,
+    #fb-moto:checked    ~ .fk-layout .l-fb-moto,
+    #fb-nokia:checked   ~ .fk-layout .l-fb-nokia,
+    #fp-u10k:checked ~ .fk-layout .l-fp-u10k,
+    #fp-10k:checked  ~ .fk-layout .l-fp-10k,
+    #fp-30k:checked  ~ .fk-layout .l-fp-30k,
+    #fp-60k:checked  ~ .fk-layout .l-fp-60k,
+    #fd-10:checked ~ .fk-layout .l-fd-10,
+    #fd-20:checked ~ .fk-layout .l-fd-20,
+    #fd-30:checked ~ .fk-layout .l-fd-30,
+    #fn-5g:checked ~ .fk-layout .l-fn-5g,
+    #fn-4g:checked ~ .fk-layout .l-fn-4g {
+      color: #0d6efd; font-weight: 700;
+    }
+
+    /* ── Active CHECKBOX label fill (square checkmark) ── */
+    #fr-4:checked ~ .fk-layout .l-fr-4::before,
+    #fr-3:checked ~ .fk-layout .l-fr-3::before {
+      background: #0d6efd; border-color: #0d6efd;
+      /* CSS-only checkmark using clip/shadow trick */
+      box-shadow: inset 0 0 0 2px #fff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M6.5 11.5L3 8l1-1 2.5 2.5 5-5 1 1z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 14px;
+    }
+    #fr-4:checked ~ .fk-layout .l-fr-4,
+    #fr-3:checked ~ .fk-layout .l-fr-3 {
+      color: #0d6efd; font-weight: 700;
+    }
+
+    /* ── Price step button active highlight ── */
+    #fp-u10k:checked ~ .fk-layout .price-step-btn[data-for="fp-u10k"],
+    #fp-10k:checked  ~ .fk-layout .price-step-btn[data-for="fp-10k"],
+    #fp-30k:checked  ~ .fk-layout .price-step-btn[data-for="fp-30k"],
+    #fp-60k:checked  ~ .fk-layout .price-step-btn[data-for="fp-60k"],
+    #fp-all:checked  ~ .fk-layout .price-step-btn[data-for="fp-all"] {
+      border-color: #0d6efd;
+      background: #0d6efd;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* ── PRODUCT CARD FILTERING ── */
+    .fk-card { display: flex; order: 0; }
+
+    /* Brand */
+    #fb-samsung:checked ~ .fk-layout .fk-products .fk-card:not(.b-samsung) { display: none; }
+    #fb-apple:checked   ~ .fk-layout .fk-products .fk-card:not(.b-apple)   { display: none; }
+    #fb-oneplus:checked ~ .fk-layout .fk-products .fk-card:not(.b-oneplus) { display: none; }
+    #fb-xiaomi:checked  ~ .fk-layout .fk-products .fk-card:not(.b-xiaomi)  { display: none; }
+    #fb-vivo:checked    ~ .fk-layout .fk-products .fk-card:not(.b-vivo)    { display: none; }
+    #fb-oppo:checked    ~ .fk-layout .fk-products .fk-card:not(.b-oppo)    { display: none; }
+    #fb-realme:checked  ~ .fk-layout .fk-products .fk-card:not(.b-realme)  { display: none; }
+    #fb-moto:checked    ~ .fk-layout .fk-products .fk-card:not(.b-moto)    { display: none; }
+    #fb-nokia:checked   ~ .fk-layout .fk-products .fk-card:not(.b-nokia)   { display: none; }
+
+    /* Price */
+    #fp-u10k:checked ~ .fk-layout .fk-products .fk-card:not(.p-u10k) { display: none; }
+    #fp-10k:checked  ~ .fk-layout .fk-products .fk-card:not(.p-10k)  { display: none; }
+    #fp-30k:checked  ~ .fk-layout .fk-products .fk-card:not(.p-30k)  { display: none; }
+    #fp-60k:checked  ~ .fk-layout .fk-products .fk-card:not(.p-60k)  { display: none; }
+
+    /* Rating – Checkbox logic (show only cards matching ANY checked rating) */
+    /* When ONLY fr-4 checked: hide cards without r-4 */
+    #fr-4:checked:not(:checked ~ #fr-3:checked) ~ .fk-layout .fk-products .fk-card:not(.r-4) { display: none; }
+    /* When ONLY fr-3 checked: hide cards without r-3 */
+    #fr-3:checked:not(:checked ~ #fr-4:checked) ~ .fk-layout .fk-products .fk-card:not(.r-3) { display: none; }
+    /* When BOTH checked: show cards that have r-4 OR r-3 (hide none since r-3 includes r-4 cards) */
+
+    /* Discount */
+    #fd-10:checked ~ .fk-layout .fk-products .fk-card:not(.d-10) { display: none; }
+    #fd-20:checked ~ .fk-layout .fk-products .fk-card:not(.d-20) { display: none; }
+    #fd-30:checked ~ .fk-layout .fk-products .fk-card:not(.d-30) { display: none; }
+
+    /* Network */
+    #fn-5g:checked ~ .fk-layout .fk-products .fk-card:not(.n-5g) { display: none; }
+    #fn-4g:checked ~ .fk-layout .fk-products .fk-card:not(.n-4g) { display: none; }
+
+    /* ── SORTING via CSS flexbox order ── */
+    .fk-products { display: flex; flex-direction: column; }
+    .fk-pagination { order: 999; }
+
+    #ss-low:checked ~ .fk-layout .fk-products .c-nokia   { order:1; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-moto    { order:2; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-realme  { order:3; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-samsung { order:4; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-redmi   { order:5; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-vivo    { order:6; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-oppo    { order:7; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-oneplus { order:8; }
+    #ss-low:checked ~ .fk-layout .fk-products .c-iphone  { order:9; }
+
+    #ss-high:checked ~ .fk-layout .fk-products .c-iphone  { order:1; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-oneplus { order:2; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-oppo    { order:3; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-vivo    { order:4; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-redmi   { order:5; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-samsung { order:6; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-realme  { order:7; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-moto    { order:8; }
+    #ss-high:checked ~ .fk-layout .fk-products .c-nokia   { order:9; }
+
+    #ss-rat:checked ~ .fk-layout .fk-products .c-iphone  { order:1; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-oneplus { order:2; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-redmi   { order:3; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-samsung { order:4; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-realme  { order:5; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-vivo    { order:6; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-oppo    { order:7; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-moto    { order:8; }
+    #ss-rat:checked ~ .fk-layout .fk-products .c-nokia   { order:9; }
+
+    #ss-pop:checked ~ .fk-layout .fk-products .c-nokia   { order:1; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-samsung { order:2; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-realme  { order:3; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-moto    { order:4; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-vivo    { order:5; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-redmi   { order:6; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-oppo    { order:7; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-oneplus { order:8; }
+    #ss-pop:checked ~ .fk-layout .fk-products .c-iphone  { order:9; }
+
+    /* ── Active filter tag bar show/hide ── */
+    .active-bar { display: none; }
+
+    #fb-samsung:checked ~ .fk-layout .active-bar,
+    #fb-apple:checked   ~ .fk-layout .active-bar,
+    #fb-oneplus:checked ~ .fk-layout .active-bar,
+    #fb-xiaomi:checked  ~ .fk-layout .active-bar,
+    #fb-vivo:checked    ~ .fk-layout .active-bar,
+    #fb-oppo:checked    ~ .fk-layout .active-bar,
+    #fb-realme:checked  ~ .fk-layout .active-bar,
+    #fb-moto:checked    ~ .fk-layout .active-bar,
+    #fb-nokia:checked   ~ .fk-layout .active-bar,
+    #fp-u10k:checked ~ .fk-layout .active-bar,
+    #fp-10k:checked  ~ .fk-layout .active-bar,
+    #fp-30k:checked  ~ .fk-layout .active-bar,
+    #fp-60k:checked  ~ .fk-layout .active-bar,
+    #fr-4:checked    ~ .fk-layout .active-bar,
+    #fr-3:checked    ~ .fk-layout .active-bar,
+    #fd-10:checked   ~ .fk-layout .active-bar,
+    #fd-20:checked   ~ .fk-layout .active-bar,
+    #fd-30:checked   ~ .fk-layout .active-bar,
+    #fn-5g:checked   ~ .fk-layout .active-bar,
+    #fn-4g:checked   ~ .fk-layout .active-bar { display: flex; }
+
+    #fb-samsung:checked ~ .fk-layout .af-samsung { display: inline-flex; }
+    #fb-apple:checked   ~ .fk-layout .af-apple   { display: inline-flex; }
+    #fb-oneplus:checked ~ .fk-layout .af-oneplus  { display: inline-flex; }
+    #fb-xiaomi:checked  ~ .fk-layout .af-xiaomi   { display: inline-flex; }
+    #fb-vivo:checked    ~ .fk-layout .af-vivo     { display: inline-flex; }
+    #fb-oppo:checked    ~ .fk-layout .af-oppo     { display: inline-flex; }
+    #fb-realme:checked  ~ .fk-layout .af-realme   { display: inline-flex; }
+    #fb-moto:checked    ~ .fk-layout .af-moto     { display: inline-flex; }
+    #fb-nokia:checked   ~ .fk-layout .af-nokia    { display: inline-flex; }
+    #fp-u10k:checked    ~ .fk-layout .af-fp-u10k  { display: inline-flex; }
+    #fp-10k:checked     ~ .fk-layout .af-fp-10k   { display: inline-flex; }
+    #fp-30k:checked     ~ .fk-layout .af-fp-30k   { display: inline-flex; }
+    #fp-60k:checked     ~ .fk-layout .af-fp-60k   { display: inline-flex; }
+    #fr-4:checked       ~ .fk-layout .af-fr-4     { display: inline-flex; }
+    #fr-3:checked       ~ .fk-layout .af-fr-3     { display: inline-flex; }
+    #fd-10:checked      ~ .fk-layout .af-fd-10    { display: inline-flex; }
+    #fd-20:checked      ~ .fk-layout .af-fd-20    { display: inline-flex; }
+    #fd-30:checked      ~ .fk-layout .af-fd-30    { display: inline-flex; }
+    #fn-5g:checked      ~ .fk-layout .af-fn-5g    { display: inline-flex; }
+    #fn-4g:checked      ~ .fk-layout .af-fn-4g    { display: inline-flex; }
+
+    @media(max-width: 768px) {
+      .fk-sidebar { position: static; max-height: none; }
+      .card-actions { opacity: 1; }
+      .prod-img { height: 140px; }
+    }
+  </style>
+
+</head>
+
+<body class="bg-light">
+
+<!-- ═══════════════════════════════════════
+     ALL HIDDEN RADIO / CHECKBOX INPUTS
+═══════════════════════════════════════ -->
+<!-- Sort -->
+<input type="radio" name="sort" id="ss-rel"  checked/>
+<input type="radio" name="sort" id="ss-pop"/>
+<input type="radio" name="sort" id="ss-low"/>
+<input type="radio" name="sort" id="ss-high"/>
+<input type="radio" name="sort" id="ss-new"/>
+<input type="radio" name="sort" id="ss-rat"/>
+<!-- Brand (radio — single select) -->
+<input type="radio" name="brand" id="fb-all"     checked/>
+<input type="radio" name="brand" id="fb-samsung"/>
+<input type="radio" name="brand" id="fb-apple"/>
+<input type="radio" name="brand" id="fb-oneplus"/>
+<input type="radio" name="brand" id="fb-xiaomi"/>
+<input type="radio" name="brand" id="fb-vivo"/>
+<input type="radio" name="brand" id="fb-oppo"/>
+<input type="radio" name="brand" id="fb-realme"/>
+<input type="radio" name="brand" id="fb-moto"/>
+<input type="radio" name="brand" id="fb-nokia"/>
+<!-- Price (radio — single range select) -->
+<input type="radio" name="price" id="fp-all"  checked/>
+<input type="radio" name="price" id="fp-u10k"/>
+<input type="radio" name="price" id="fp-10k"/>
+<input type="radio" name="price" id="fp-30k"/>
+<input type="radio" name="price" id="fp-60k"/>
+<!-- Rating (CHECKBOX — multi-select) -->
+<input type="checkbox" id="fr-4"/>
+<input type="checkbox" id="fr-3"/>
+<!-- Discount (radio) -->
+<input type="radio" name="disc" id="fd-all" checked/>
+<input type="radio" name="disc" id="fd-10"/>
+<input type="radio" name="disc" id="fd-20"/>
+<input type="radio" name="disc" id="fd-30"/>
+<!-- Network (radio) -->
+<input type="radio" name="net" id="fn-all" checked/>
+<input type="radio" name="net" id="fn-5g"/>
+<input type="radio" name="net" id="fn-4g"/>
+
+
+<!-- ═══════════════════════════════════════
+     NAVBAR
+═══════════════════════════════════════ -->
+<nav class="fk-navbar navbar navbar-expand-lg bg-primary py-2 px-3 shadow-sm">
+  <div class="container-fluid gap-3 flex-wrap">
+    <a class="navbar-brand text-white fw-bold fs-5 me-0" href="#">
+      Flipkart
+      <small class="d-block fst-italic text-warning" style="font-size:10px;font-weight:400;">Explore <b>Plus</b></small>
+    </a>
+    <div class="input-group" style="max-width:520px;flex:1;">
+      <input type="text" class="form-control border-0 shadow-none" placeholder="Search for products, brands and more"/>
+      <button class="btn btn-warning px-3 fs-5">&#128269;</button>
+    </div>
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <div class="dropdown">
+        <button class="btn btn-light btn-sm dropdown-toggle fw-bold" type="button" data-bs-toggle="dropdown">
+          <i class="bi bi-person-fill me-1"></i>Login
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li><a class="dropdown-item small" href="#">New Customer? <b class="text-primary">Sign Up</b></a></li>
+          <li><hr class="dropdown-divider"/></li>
+          <li><a class="dropdown-item small" href="#"><i class="bi bi-person me-2"></i>My Profile</a></li>
+          <li><a class="dropdown-item small" href="#"><i class="bi bi-bag me-2"></i>Orders</a></li>
+          <li><a class="dropdown-item small" href="#"><i class="bi bi-heart me-2"></i>Wishlist</a></li>
+          <li><a class="dropdown-item small" href="#"><i class="bi bi-gift me-2"></i>Rewards</a></li>
+        </ul>
+      </div>
+      <div class="dropdown">
+        <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">More</button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li><a class="dropdown-item small" href="#">Become a Seller</a></li>
+          <li><a class="dropdown-item small" href="#">Gift Cards</a></li>
+          <li><a class="dropdown-item small" href="#">Help Centre</a></li>
+          <li><a class="dropdown-item small" href="#">Advertise</a></li>
+        </ul>
+      </div>
+      <a href="#" class="btn btn-outline-light btn-sm"><i class="bi bi-cart3 me-1"></i>Cart</a>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ═══════════════════════════════════════
+     BREADCRUMB
+═══════════════════════════════════════ -->
+<div class="bg-white border-bottom py-2 px-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="index.html" class="text-primary text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="index.html" class="text-primary text-decoration-none">All Categories</a></li>
+      <li class="breadcrumb-item active fw-semibold">Mobiles</li>
+      <li class="ms-auto text-muted" style="font-size:12px;">9 results found</li>
+    </ol>
+  </nav>
+</div>
+
+
+<!-- ═══════════════════════════════════════
+     SORT BAR
+═══════════════════════════════════════ -->
+<div class="fk-sortbar bg-white border-bottom d-flex align-items-center px-3 flex-wrap">
+  <span class="text-muted fw-bold me-2" style="font-size:12px;">Sort By</span>
+  <label for="ss-rel"  class="sort-lbl l-ss-rel">Relevance</label>
+  <label for="ss-pop"  class="sort-lbl l-ss-pop">Best Discount</label>
+  <label for="ss-low"  class="sort-lbl l-ss-low">Price: Low → High</label>
+  <label for="ss-high" class="sort-lbl l-ss-high">Price: High → Low</label>
+  <label for="ss-new"  class="sort-lbl l-ss-new">Newest First</label>
+  <label for="ss-rat"  class="sort-lbl l-ss-rat"><i class="bi bi-star-fill text-warning me-1"></i>Rating</label>
+  <!-- <span class="ms-auto text-muted" style="font-size:12px;">9 results</span> -->
+</div>
+
+
+<!-- ═══════════════════════════════════════
+     MAIN LAYOUT
+═══════════════════════════════════════ -->
+<div class="fk-layout d-flex gap-0" style="max-width:1300px;margin:0 auto;">
+
+  <!-- ════════════════════
+       LEFT SIDEBAR FILTER
+  ════════════════════ -->
+  <aside class="fk-sidebar bg-white border-end" style="width:240px;min-width:240px;">
+
+    <div class="d-flex justify-content-between align-items-center px-3 py-3 border-bottom bg-white sticky-top">
+      <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-funnel-fill me-2 text-primary"></i>FILTERS</h6>
+      <a href="#" class="text-primary fw-bold text-decoration-none" style="font-size:12px;" onclick="document.querySelectorAll('input[type=radio][name]').forEach(r=>{if(r.id.endsWith('-all')||r.id==='ss-rel')r.checked=true});document.querySelectorAll('#fr-4,#fr-3').forEach(c=>c.checked=false);return false;">CLEAR ALL</a>
+    </div>
+
+    <!-- ── BRAND (Radio) ── -->
+    <details open class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        Brand <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+      <div class="pb-2">
+        <label for="fb-all"     class="flabel l-fb-all">All Brands</label>
+        <label for="fb-samsung" class="flabel l-fb-samsung"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Samsung_Logo.svg/120px-Samsung_Logo.svg.png" height="12" class="me-1" alt=""/>Samsung</label>
+        <label for="fb-apple"   class="flabel l-fb-apple"><i class="bi bi-apple me-2"></i>Apple</label>
+        <label for="fb-oneplus" class="flabel l-fb-oneplus">OnePlus</label>
+        <label for="fb-xiaomi"  class="flabel l-fb-xiaomi">Xiaomi / Redmi</label>
+        <label for="fb-vivo"    class="flabel l-fb-vivo">Vivo</label>
+        <label for="fb-oppo"    class="flabel l-fb-oppo">OPPO</label>
+        <label for="fb-realme"  class="flabel l-fb-realme">realme</label>
+        <label for="fb-moto"    class="flabel l-fb-moto">Motorola</label>
+        <label for="fb-nokia"   class="flabel l-fb-nokia">Nokia</label>
+      </div>
+    </details>
+
+    <!-- ── PRICE RANGE (CSS-only step slider) ── -->
+    <details open class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        Price Range <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+
+      <div class="price-slider-section">
+
+        <!-- Min / Max labels -->
+        <div class="price-minmax">
+          <span>&#8377;0</span>
+          <span>&#8377;1,00,000+</span>
+        </div>
+
+        <!-- Track + Thumb + Invisible click zones -->
+        <div class="price-track-wrap">
+          <!-- Gray base track -->
+          <div class="price-track-bg"></div>
+          <!-- Blue filled track (width controlled by CSS sibling) -->
+          <div class="price-track-fill"></div>
+          <!-- Thumb dot (position controlled by CSS sibling) -->
+          <div class="price-thumb"></div>
+
+          <!-- 5 invisible clickable zones (labels for hidden radios) -->
+          <!-- Zone: ₹0–All (right side, 80%–100%) -->
+          <label for="fp-all"  class="price-step-zone" style="left:80%;right:0;"></label>
+          <!-- Zone: Under ₹10k (0%–25%) -->
+          <label for="fp-u10k" class="price-step-zone" style="left:0;width:25%;"></label>
+          <!-- Zone: ₹10k–₹30k (25%–50%) -->
+          <label for="fp-10k"  class="price-step-zone" style="left:25%;width:25%;"></label>
+          <!-- Zone: ₹30k–₹60k (50%–75%) -->
+          <label for="fp-30k"  class="price-step-zone" style="left:50%;width:25%;"></label>
+          <!-- Zone: Above ₹60k (75%–80%) -->
+          <label for="fp-60k"  class="price-step-zone" style="left:75%;width:25%;"></label>
+        </div>
+
+        <!-- Tick labels below the track -->
+        <div class="price-ticks">
+          <label for="fp-all"  class="price-tick" data-step="all">&#8377;0</label>
+          <label for="fp-u10k" class="price-tick" data-step="u10k">&#8377;10k</label>
+          <label for="fp-10k"  class="price-tick" data-step="10k">&#8377;30k</label>
+          <label for="fp-30k"  class="price-tick" data-step="30k">&#8377;60k</label>
+          <label for="fp-60k"  class="price-tick" data-step="60k">&#8377;1L+</label>
+        </div>
+
+      </div>
+    </details>
+
+    <!-- ── RATING (Checkbox – multi-select) ── -->
+    <details open class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        Customer Rating <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+      <div class="pb-2">
+        
+        <!-- Note: checkboxes, no "All" needed – unchecking all = show all -->
+        <label for="fr-4" class="clabel l-fr-4">
+          <span class="text-warning fw-bold">&#9733;&#9733;&#9733;&#9733;</span>&nbsp;4★ &amp; above
+        </label>
+        <label for="fr-3" class="clabel l-fr-3">
+          <span class="text-warning fw-bold">&#9733;&#9733;&#9733;</span>&nbsp;3★ &amp; above
+        </label>
+        <p class="px-3 text-muted mb-0" style="font-size:11px;">Tick one or more to filter</p>
+      </div>
+    </details>
+
+    <!-- ── DISCOUNT (Radio) ── -->
+    <details open class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        Discount <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+      <div class="pb-2">
+        <label for="fd-all" class="flabel l-fd-all">All Discounts</label>
+        <label for="fd-10"  class="flabel l-fd-10">10% and above</label>
+        <label for="fd-20"  class="flabel l-fd-20">20% and above</label>
+        <label for="fd-30"  class="flabel l-fd-30">30% and above</label>
+      </div>
+    </details>
+
+    <!-- ── NETWORK (Radio) ── -->
+    <details open class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        Network Type <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+      <div class="pb-2">
+        <label for="fn-all" class="flabel l-fn-all">All Networks</label>
+        <label for="fn-5g"  class="flabel l-fn-5g"><span class="badge bg-primary me-1">5G</span>5G Phones</label>
+        <label for="fn-4g"  class="flabel l-fn-4g"><span class="badge bg-secondary me-1">4G</span>4G / LTE Only</label>
+      </div>
+    </details>
+
+    <!-- ── RAM (cosmetic) ── -->
+    <details class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        RAM <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+      <div class="px-3 pb-3 d-flex flex-wrap gap-2">
+        <span class="badge rounded-pill border text-dark">3 GB</span>
+        <span class="badge rounded-pill border text-dark">4 GB</span>
+        <span class="badge rounded-pill border text-dark">6 GB</span>
+        <span class="badge rounded-pill border text-dark">8 GB</span>
+        <span class="badge rounded-pill border text-dark">12 GB</span>
+        <span class="badge rounded-pill border text-dark">16 GB</span>
+      </div>
+    </details>
+
+    <!-- ── STORAGE (cosmetic) ── -->
+    <details class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        Internal Storage <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+      <div class="px-3 pb-3 d-flex flex-wrap gap-2">
+        <span class="badge rounded-pill border text-dark">64 GB</span>
+        <span class="badge rounded-pill border text-dark">128 GB</span>
+        <span class="badge rounded-pill border text-dark">256 GB</span>
+        <span class="badge rounded-pill border text-dark">512 GB</span>
+      </div>
+    </details>
+
+    <!-- ── OFFERS (cosmetic) ── -->
+    <details class="border-bottom">
+      <summary class="d-flex justify-content-between align-items-center px-3 py-3 fw-bold text-dark" style="font-size:13px;cursor:pointer;list-style:none;">
+        Offers <i class="bi bi-chevron-down text-muted" style="font-size:11px;"></i>
+      </summary>
+      <div class="px-3 pb-3 d-flex flex-wrap gap-2">
+        <span class="badge rounded-pill bg-warning text-dark">Bank Offer</span>
+        <span class="badge rounded-pill bg-success">No Cost EMI</span>
+        <span class="badge rounded-pill bg-info text-dark">Exchange Offer</span>
+        <span class="badge rounded-pill bg-danger">Special Price</span>
+      </div>
+    </details>
+
+  </aside>
+
+
+  <!-- ════════════════════
+       PRODUCTS AREA
+  ════════════════════ -->
+  <div class="flex-grow-1 p-2">
+
+    <!-- ACTIVE FILTER CHIP BAR -->
+    <div class="active-bar bg-white rounded mb-2 px-3 py-2 flex-wrap gap-2 align-items-center border">
+      <span class="text-muted fw-bold me-1" style="font-size:12px;">Applied:</span>
+
+      <span class="af-tag af-samsung badge rounded-pill bg-primary-subtle text-primary border border-primary">Samsung <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-apple   badge rounded-pill bg-primary-subtle text-primary border border-primary">Apple   <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-oneplus badge rounded-pill bg-primary-subtle text-primary border border-primary">OnePlus <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-xiaomi  badge rounded-pill bg-primary-subtle text-primary border border-primary">Xiaomi  <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-vivo   badge rounded-pill bg-primary-subtle text-primary border border-primary">Vivo    <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-oppo   badge rounded-pill bg-primary-subtle text-primary border border-primary">OPPO    <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-realme badge rounded-pill bg-primary-subtle text-primary border border-primary">realme  <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-moto   badge rounded-pill bg-primary-subtle text-primary border border-primary">Motorola<label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+      <span class="af-tag af-nokia  badge rounded-pill bg-primary-subtle text-primary border border-primary">Nokia   <label for="fb-all" class="ms-1 text-primary">&#10005;</label></span>
+
+      <span class="af-tag af-fp-u10k badge rounded-pill bg-success-subtle text-success border border-success">Under &#8377;10k      <label for="fp-all" class="ms-1 text-success">&#10005;</label></span>
+      <span class="af-tag af-fp-10k  badge rounded-pill bg-success-subtle text-success border border-success">&#8377;10k–&#8377;30k  <label for="fp-all" class="ms-1 text-success">&#10005;</label></span>
+      <span class="af-tag af-fp-30k  badge rounded-pill bg-success-subtle text-success border border-success">&#8377;30k–&#8377;60k  <label for="fp-all" class="ms-1 text-success">&#10005;</label></span>
+      <span class="af-tag af-fp-60k  badge rounded-pill bg-success-subtle text-success border border-success">Above &#8377;60k      <label for="fp-all" class="ms-1 text-success">&#10005;</label></span>
+
+      <!-- Rating chips (checkboxes – clear by clicking chip label to uncheck) -->
+      <span class="af-tag af-fr-4 badge rounded-pill bg-warning-subtle text-warning border border-warning">&#9733;&#9733;&#9733;&#9733;+ <label for="fr-4" class="ms-1 text-warning">&#10005;</label></span>
+      <span class="af-tag af-fr-3 badge rounded-pill bg-warning-subtle text-warning border border-warning">&#9733;&#9733;&#9733;+     <label for="fr-3" class="ms-1 text-warning">&#10005;</label></span>
+
+      <span class="af-tag af-fd-10 badge rounded-pill bg-danger-subtle text-danger border border-danger">10%+ off <label for="fd-all" class="ms-1 text-danger">&#10005;</label></span>
+      <span class="af-tag af-fd-20 badge rounded-pill bg-danger-subtle text-danger border border-danger">20%+ off <label for="fd-all" class="ms-1 text-danger">&#10005;</label></span>
+      <span class="af-tag af-fd-30 badge rounded-pill bg-danger-subtle text-danger border border-danger">30%+ off <label for="fd-all" class="ms-1 text-danger">&#10005;</label></span>
+
+      <span class="af-tag af-fn-5g badge rounded-pill bg-info-subtle text-info border border-info">5G      <label for="fn-all" class="ms-1 text-info">&#10005;</label></span>
+      <span class="af-tag af-fn-4g badge rounded-pill bg-info-subtle text-info border border-info">4G Only <label for="fn-all" class="ms-1 text-info">&#10005;</label></span>
+    </div>
+
+
+    <!-- ════════════════════════════════
+         PRODUCT CARDS
+    ════════════════════════════════ -->
+    <div class="fk-products">
+
+      <!-- Card 1: Samsung ₹29,999  33% off  4.4★  5G -->
+      <a class="fk-card b-samsung p-10k d-10 d-20 d-30 r-4 r-3 n-5g c-samsung
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=400&h=400&fit=crop&q=80" alt="Samsung Galaxy A55"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">Samsung Galaxy A55 5G (Awesome Iceblue, 8GB RAM, 128GB)</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.4 &#9733;</span>
+              <small class="text-muted">12,384 Ratings &amp; 1,092 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;29,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;45,000</span>
+              <span class="text-success fw-bold small">33% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 10% off on SBI Credit Cards</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">No Cost EMI</b> from &#8377;1,667/month</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">8GB RAM</span>
+              <span class="badge bg-primary-subtle text-primary border">128GB</span>
+              <span class="badge bg-primary-subtle text-primary border">Super AMOLED</span>
+              <span class="badge bg-primary-subtle text-primary border">50MP Camera</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Tomorrow, 10 AM</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 2: Apple ₹69,999  12% off  4.7★  5G -->
+      <a class="fk-card b-apple p-60k d-10 r-4 r-3 n-5g c-iphone
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=400&h=400&fit=crop&q=80" alt="iPhone 15"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">Apple iPhone 15 (Blue, 128 GB) — 6.1" Super Retina XDR Display</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.7 &#9733;</span>
+              <small class="text-muted">31,492 Ratings &amp; 4,120 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;69,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;79,900</span>
+              <span class="text-success fw-bold small">12% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 10% off on HDFC Bank Credit Cards</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">Exchange Offer:</b> Up to &#8377;8,000 off</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">A16 Bionic</span>
+              <span class="badge bg-primary-subtle text-primary border">48MP Camera</span>
+              <span class="badge bg-primary-subtle text-primary border">Dynamic Island</span>
+              <span class="badge bg-primary-subtle text-primary border">USB-C</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Tomorrow, 10 AM</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 3: OnePlus ₹64,999  13% off  4.6★  5G -->
+      <a class="fk-card b-oneplus p-60k d-10 r-4 r-3 n-5g c-oneplus
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&h=400&fit=crop&q=80" alt="OnePlus 12"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">OnePlus 12 5G (Silky Black, 12GB RAM, 256GB) — Snapdragon 8 Gen 3</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.6 &#9733;</span>
+              <small class="text-muted">8,201 Ratings &amp; 743 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;64,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;74,999</span>
+              <span class="text-success fw-bold small">13% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 5% cashback on Flipkart Axis Bank Card</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">Exchange Offer:</b> Extra &#8377;5,000 off</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">12GB RAM</span>
+              <span class="badge bg-primary-subtle text-primary border">Hasselblad Camera</span>
+              <span class="badge bg-primary-subtle text-primary border">100W Charge</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Tomorrow, 6 PM</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 4: Redmi ₹31,999  20% off  4.5★  5G -->
+      <a class="fk-card b-xiaomi p-30k d-10 d-20 r-4 r-3 n-5g c-redmi
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=400&h=400&fit=crop&q=80" alt="Redmi Note 13 Pro+"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">Redmi Note 13 Pro+ 5G (Midnight Black, 12GB RAM, 256GB)</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.5 &#9733;</span>
+              <small class="text-muted">22,115 Ratings &amp; 2,847 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;31,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;39,999</span>
+              <span class="text-success fw-bold small">20% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">No Cost EMI</b> from &#8377;2,667/month</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">Special Price:</b> Extra &#8377;2,000 off on prepaid orders</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">200MP Camera</span>
+              <span class="badge bg-primary-subtle text-primary border">IP68</span>
+              <span class="badge bg-primary-subtle text-primary border">12GB RAM</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Mon, Apr 21</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 5: Motorola ₹21,999  27% off  4.2★  5G -->
+      <a class="fk-card b-moto p-10k d-10 d-20 r-4 r-3 n-5g c-moto
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://images.unsplash.com/photo-1580910051074-3eb694886505?w=400&h=400&fit=crop&q=80" alt="Motorola Edge 40 Neo"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">Motorola Edge 40 Neo 5G (Black Beauty, 12GB RAM, 256GB)</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.2 &#9733;</span>
+              <small class="text-muted">3,498 Ratings &amp; 388 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;21,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;29,999</span>
+              <span class="text-success fw-bold small">27% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">No Cost EMI</b> from &#8377;1,834/month</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 5% off with Kotak Card</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">Curved pOLED</span>
+              <span class="badge bg-primary-subtle text-primary border">IP68</span>
+              <span class="badge bg-primary-subtle text-primary border">12GB RAM</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Tomorrow, 10 AM</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 6: Vivo ₹33,999  21% off  4.3★  5G -->
+      <a class="fk-card b-vivo p-30k d-10 d-20 r-4 r-3 n-5g c-vivo
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://rukminim1.flixcart.com/image/1528/1528/xif0q/mobile/f/i/v/-original-imahhhfvqhmf7fgg.jpeg?q=90" alt="Vivo V30"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">Vivo V30 5G (Peacock Green, 8GB RAM, 256GB) — Aura Light Portrait</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.3 &#9733;</span>
+              <small class="text-muted">5,872 Ratings &amp; 611 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;33,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;42,999</span>
+              <span class="text-success fw-bold small">21% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 5% off on Axis Bank Cards</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">Exchange Offer:</b> Up to &#8377;3,000 off</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">50MP Aura Light</span>
+              <span class="badge bg-primary-subtle text-primary border">Snapdragon 7 Gen 3</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Mon, Apr 21</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 7: realme ₹26,999  33% off  4.4★  5G -->
+      <a class="fk-card b-realme p-10k d-10 d-20 d-30 r-4 r-3 n-5g c-realme
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=400&h=400&fit=crop&q=80" alt="realme 12 Pro+"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">realme 12 Pro+ 5G (Navigator Beige, 12GB RAM, 256GB)</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.4 &#9733;</span>
+              <small class="text-muted">9,102 Ratings &amp; 987 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;26,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;40,999</span>
+              <span class="text-success fw-bold small">33% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">No Cost EMI</b> from &#8377;2,250/month</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 5% off with RBL Card</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">Periscope Zoom</span>
+              <span class="badge bg-primary-subtle text-primary border">12GB RAM</span>
+              <span class="badge bg-primary-subtle text-primary border">OIS</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Tomorrow, 10 AM</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 8: Nokia ₹12,999  35% off  3.8★  5G -->
+      <a class="fk-card b-nokia p-u10k d-10 d-20 d-30 r-3 n-5g c-nokia
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://rukminim1.flixcart.com/image/1528/1528/j9n3ekw0/mobile/q/c/y/nokia-5-na-original-imaez7e6hstpzjkg.jpeg?q=90" alt="Nokia G42"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">Nokia G42 4G (So Purple, 6GB RAM, 128GB) — 3 Year Android Upgrade</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge" style="background:#f57c00;">3.8 &#9733;</span>
+              <small class="text-muted">4,321 Ratings &amp; 512 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;9,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;19,999</span>
+              <span class="text-success fw-bold small">35% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">Special Price:</b> Limited time deal</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 5% off on HDFC Cards</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">Snapdragon 480+</span>
+              <span class="badge bg-primary-subtle text-primary border">5000mAh</span>
+              <span class="badge bg-primary-subtle text-primary border">Android 13</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Tue, Apr 22</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 9: OPPO ₹35,999  18% off  4.3★  5G -->
+      <a class="fk-card b-oppo p-30k d-10 r-4 r-3 n-5g c-oppo
+                bg-white rounded mb-2 border text-decoration-none text-dark" href="#">
+        <div class="d-flex">
+          <div class="bg-light d-flex align-items-center justify-content-center border-end position-relative" style="width:200px;min-width:200px;">
+            <span class="position-absolute top-0 end-0 p-2 text-secondary fs-5">&#9825;</span>
+            <img class="prod-img" src="https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=400&h=400&fit=crop&q=80" alt="OPPO Reno 11 Pro"/>
+          </div>
+          <div class="p-3 flex-grow-1">
+            <h6 class="fw-semibold mb-1">OPPO Reno 11 Pro 5G (Silky White, 12GB RAM, 256GB)</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success">4.3 &#9733;</span>
+              <small class="text-muted">6,744 Ratings &amp; 712 Reviews</small>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-4 fw-bold">&#8377;35,999</span>
+              <span class="text-muted text-decoration-line-through small">&#8377;43,999</span>
+              <span class="text-success fw-bold small">18% off</span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:12px;">&#10003; <b class="text-success">Bank Offer:</b> 10% off on SBI Credit Cards</p>
+            <p class="text-muted mb-2" style="font-size:12px;">&#10003; <b class="text-success">No Cost EMI</b> from &#8377;3,000/month</p>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span class="badge bg-primary-subtle text-primary border">5G</span>
+              <span class="badge bg-primary-subtle text-primary border">50MP Telephoto</span>
+              <span class="badge bg-primary-subtle text-primary border">12GB RAM</span>
+              <span class="badge bg-primary-subtle text-primary border">Sony IMX890</span>
+            </div>
+            <p class="text-muted mb-2" style="font-size:12px;"><i class="bi bi-truck me-1"></i>Free Delivery by <b class="text-dark">Mon, Apr 21</b></p>
+            <div class="card-actions d-flex gap-2">
+              <button class="btn btn-warning fw-bold px-4"><i class="bi bi-cart3 me-1"></i>Add to Cart</button>
+              <button class="btn btn-danger fw-bold px-4"><i class="bi bi-lightning-fill me-1"></i>Buy Now</button>
+              <button class="btn btn-outline-secondary"><i class="bi bi-heart"></i></button>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- PAGINATION -->
+      <div class="fk-pagination bg-white rounded border p-3 d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
+        <button class="btn btn-outline-secondary btn-sm disabled"><i class="bi bi-chevron-left me-1"></i>Previous</button>
+        <div class="d-flex align-items-center gap-2">
+          <small class="text-muted">Page <b>1</b> of <b>8</b></small>
+          <nav>
+            <ul class="pagination pagination-sm mb-0">
+              <li class="page-item active"><a class="page-link" href="#">1</a></li>
+              <li class="page-item"><a class="page-link" href="#">2</a></li>
+              <li class="page-item"><a class="page-link" href="#">3</a></li>
+              <li class="page-item"><a class="page-link" href="#">4</a></li>
+              <li class="page-item disabled"><a class="page-link" href="#">…</a></li>
+              <li class="page-item"><a class="page-link" href="#">8</a></li>
+            </ul>
+          </nav>
+        </div>
+        <a href="#" class="btn btn-primary btn-sm">Next <i class="bi bi-chevron-right ms-1"></i></a>
+      </div>
+
+    </div><!-- /fk-products -->
+  </div><!-- /products area -->
+</div><!-- /fk-layout -->
+
+
+<!-- ═══════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════ -->
+<footer class="bg-dark text-white mt-3 py-4 px-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3" style="max-width:1300px;margin:0 auto;">
+    <a href="index.html" class="text-white fw-bold text-decoration-none"><i class="bi bi-arrow-left me-2"></i>Back to Home</a>
+    <span class="text-secondary small">&copy; 2026 Flipkart.com</span>
+    <div class="d-flex gap-3">
+      <a href="#" class="text-secondary text-decoration-none small">Help</a>
+      <a href="#" class="text-secondary text-decoration-none small">Return Policy</a>
+      <a href="#" class="text-secondary text-decoration-none small">Privacy</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Zero custom JavaScript — all filtering/sorting via CSS sibling selectors -->
+</body>
+</html>
